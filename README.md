@@ -204,6 +204,12 @@ Untuk melihat layar pada waktu tertentu, tambahkan `simulasi` di alamat, misalny
 - Cadangan data masih manual, belum ada tombolnya di dashboard.
 - Laporan kas, jadwal petugas, dan daftar TV yang tersambung belum tersedia. Rencananya ada di [PRD.md](PRD.md).
 
+## Lisensi
+
+Kode program memakai [lisensi MIT](LICENSE): bebas dipakai, diubah, dan dibagikan selama nama pembuatnya tetap dicantumkan.
+
+Teks Al-Qur'an, terjemahan, font, dan data wilayah tidak termasuk, dan mengikuti ketentuan sumbernya masing-masing di bawah. Teks Al-Qur'an dari Tanzil tidak boleh diubah.
+
 ## Kredit
 
 - Teks Al-Qur'an: [Tanzil Project](https://tanzil.net). Terjemahan: Kementerian Agama RI.
