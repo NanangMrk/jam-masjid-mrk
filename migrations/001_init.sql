@@ -1,0 +1,30 @@
+CREATE TABLE meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
+INSERT INTO meta VALUES ('data_version', 1);
+CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE admins (
+  id INTEGER PRIMARY KEY,
+  username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  password_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE login_fails (ip TEXT NOT NULL, at INTEGER NOT NULL);
+CREATE TABLE donation_cards (
+  id INTEGER PRIMARY KEY,
+  title TEXT NOT NULL,
+  qr_file TEXT,
+  sort INTEGER NOT NULL DEFAULT 0,
+  is_active INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE bank_accounts (
+  id INTEGER PRIMARY KEY,
+  card_id INTEGER NOT NULL REFERENCES donation_cards(id) ON DELETE CASCADE,
+  bank_name TEXT NOT NULL,
+  account_no TEXT NOT NULL,
+  account_name TEXT NOT NULL
+);
+CREATE TABLE running_texts (
+  id INTEGER PRIMARY KEY,
+  text TEXT NOT NULL,
+  sort INTEGER NOT NULL DEFAULT 0,
+  is_active INTEGER NOT NULL DEFAULT 1
+);

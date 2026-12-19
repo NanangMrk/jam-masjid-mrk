@@ -1,0 +1,30 @@
+Tolong atur TV Android saya supaya halaman jam masjid terbuka sendiri setiap kali TV menyala. Kerjakan lewat adb dari komputer ini.
+
+Data:
+- IP TV: {IP_TV} (kalau masih tertulis IP_TV, tanyakan dulu ke saya)
+- Alamat jam: {ALAMAT}
+- Aplikasi pembukanya: Open on wake, paket io.github.luyzfernando08.wakeapp
+- Sumber aplikasinya: https://github.com/Gathin23/cleanyourtv/tree/main/addons/wake-app
+
+Langkah:
+1. Pastikan adb ada di komputer ini. Kalau belum ada, tanya saya dulu sebelum memasangnya.
+2. Buka {ALAMAT}health dari komputer ini. Jawabannya harus {"ok":true}. Kalau tidak, berhenti dan beri tahu saya.
+3. Jalankan: adb connect {IP_TV}:5555. Kalau TV minta izin, minta saya menekan Izinkan di layar TV. Kalau port 5555 ditolak, TV mungkin memakai Wireless debugging: minta saya port dan kode pairing dari layar TV, lalu pakai adb pair.
+4. Tampilkan merek, model, dan versi Android TV-nya, lalu minta saya memastikan itu TV yang benar. Pakai adb -s {IP_TV}:5555 di semua perintah berikutnya (sesuaikan port kalau berbeda).
+5. Cek apakah Open on wake sudah terpasang. Kalau belum, baca README di sumbernya, jelaskan apa yang perlu dipasang di komputer dan TV, lalu tunggu persetujuan saya sebelum memasang.
+6. Cari browser di TV yang bisa membuka alamat http. Kalau ada beberapa, tanya saya mau pakai yang mana.
+7. Izinkan Open on wake membuka aplikasi lain:
+   appops set io.github.luyzfernando08.wakeapp SYSTEM_ALERT_WINDOW allow
+   Di TV buatan TCL (termasuk sebagian Aqua), izinkan juga APP_AUTO_START atau AUTO_START kalau ada.
+8. Simpan browser dan alamatnya, lalu coba buka sekali:
+   am start-foreground-service -n io.github.luyzfernando08.wakeapp/.WatchService --es app 'PAKET_BROWSER' --es link '{ALAMAT}' --ez test true
+9. Ambil screenshot TV dan pastikan jam masjid tampil.
+10. Minta saya mematikan TV dengan remote lalu menyalakannya lagi, kemudian ambil screenshot lagi. Kalau jam belum terbuka, minta saya mengubah "Wait after waking" di Open on wake menjadi 5 atau 10 detik, lalu ulangi.
+11. Tanya saya sebelum mengubah screensaver atau waktu tidur TV supaya layar tidak mati sendiri. Catat nilai lamanya.
+
+Batasan:
+- Jangan menghapus atau menonaktifkan aplikasi apa pun di TV, jangan root, dan jangan reset TV.
+- Jangan menghapus data atau cache browser TV, karena halaman jam disimpan di sana.
+- Jangan mengubah pengaturan lain tanpa bertanya.
+
+Setelah selesai, ringkas apa saja yang diubah dan cara mengembalikannya, jalankan adb disconnect, lalu ingatkan saya mematikan debugging di TV.
