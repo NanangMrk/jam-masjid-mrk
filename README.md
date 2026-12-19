@@ -204,15 +204,13 @@ Untuk melihat layar pada waktu tertentu, tambahkan `simulasi` di alamat, misalny
 - Cadangan data masih manual, belum ada tombolnya di dashboard.
 - Laporan kas, jadwal petugas, dan daftar TV yang tersambung belum tersedia. Rencananya ada di [PRD.md](PRD.md).
 
-## Lisensi
+## Open source
 
-Kode program memakai [lisensi MIT](LICENSE): bebas dipakai, diubah, dan dibagikan selama nama pembuatnya tetap dicantumkan.
-
-Teks Al-Qur'an, terjemahan, font, dan data wilayah tidak termasuk, dan mengikuti ketentuan sumbernya masing-masing di bawah. Teks Al-Qur'an dari Tanzil tidak boleh diubah.
+Program ini open source. Siapa saja bebas memakai, mengubah, dan membagikannya, untuk masjid mana pun.
 
 ## Kredit
 
-- Teks Al-Qur'an: [Tanzil Project](https://tanzil.net). Terjemahan: Kementerian Agama RI.
+- Teks Al-Qur'an: [Tanzil Project](https://tanzil.net), teksnya tidak boleh diubah. Terjemahan: Kementerian Agama RI.
 - Data wilayah: [cahyadsn/wilayah](https://github.com/cahyadsn/wilayah), lisensi MIT.
 - Font [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) dan [Amiri](https://github.com/aliftype/amiri). Lisensinya ada di `public/assets/fonts/`.
 
