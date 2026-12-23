@@ -110,6 +110,18 @@ fi
 langkah "Memasang pembuka jam di TV"
 bash "$app/scripts/pasang-tv.sh"
 
+langkah "Mengatur nyala otomatis"
+# Armbian menyimpan log di RAM. Kalau listrik dicabut, /var/log/nginx bisa hilang dan Nginx menolak menyala.
+mkdir -p /etc/systemd/system/nginx.service.d
+cat > /etc/systemd/system/nginx.service.d/jam-masjid.conf <<EOF
+[Service]
+LogsDirectory=nginx
+Restart=on-failure
+RestartSec=5
+EOF
+systemctl daemon-reload
+systemctl enable nginx jam-masjid-tv $(systemctl list-units --plain --no-legend --state=active 'php*-fpm.service' | awk '{print $1}')
+
 port=$(nginx -T 2>/dev/null | awk -v r="$app/public" '/^[[:space:]]*server[[:space:]]*\{/ {p=""} /^[[:space:]]*listen/ && !p {p=$2; gsub(/;|.*:/, "", p)} /^[[:space:]]*root/ {gsub(/[";]|\/+;?$/, "", $2); if ($2 == r) {print p; exit}}')
 [ -n "$port" ] || gagal "program terpasang, tetapi belum ada konfigurasi Nginx untuk $app/public. Contohnya ada di README."
 langkah "Memeriksa hasil"

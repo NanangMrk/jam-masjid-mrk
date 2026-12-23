@@ -126,9 +126,11 @@ jobs:
           docker exec -e REPO=file:///repo stb bash /repo/scripts/pasang.sh
           docker exec -i stb bash < /tmp/periksa.sh
           docker exec stb test -d /var/www/jam-masjid/.git
-      - name: Nyalakan ulang, semua harus hidup sendiri
+      - name: Listrik dicabut dan log di RAM hilang, semua harus hidup sendiri
         run: |
-          docker restart stb
+          docker exec stb find /var/log -mindepth 1 -delete
+          docker kill stb
+          docker start stb
           sleep 12
           docker exec -i stb bash < /tmp/periksa.sh
       - name: Hapus program lalu pasang dari awal
