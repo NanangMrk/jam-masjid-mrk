@@ -30,15 +30,22 @@ else
 fi
 
 langkah "Memasang paket yang dibutuhkan"
-apt-get update
+# Sistem yang baru menyala sering memperbarui paket sendiri, jadi apt ditunggu sampai bebas.
+apt_pasang() { apt-get -o DPkg::Lock::Timeout=600 install -y "$@"; }
+for i in $(seq 40); do
+    apt-get update && break
+    [ "$i" -lt 40 ] || gagal "daftar paket tidak bisa diambil. Periksa internet, lalu jalankan lagi."
+    echo "apt sedang dipakai atau internet belum siap, dicoba lagi dalam 15 detik..."
+    sleep 15
+done
 if [ "$baru" ]; then
     versi=$(apt-cache policy php-fpm | sed -nE 's/.*Candidate: ([0-9]+:)?([0-9]+\.[0-9]+).*/\2/p')
     [ -n "$versi" ] && dpkg --compare-versions "$versi" ge 8.1 || gagal "sistem ini hanya punya PHP ${versi:-?}, padahal butuh 8.1. Pakai Debian 12 atau Ubuntu 22.04 ke atas."
-    apt-get install -y ca-certificates curl git iproute2 adb nginx php-fpm php-cli php-sqlite3 php-mbstring
+    apt_pasang ca-certificates curl git iproute2 adb nginx php-fpm php-cli php-sqlite3 php-mbstring
 else
-    apt-get install -y ca-certificates curl git adb
+    apt_pasang ca-certificates curl git adb
     for m in pdo_sqlite mbstring; do
-        php -r 'exit((int) !extension_loaded($argv[1]));' "$m" 2>/dev/null || apt-get install -y php-cli php-sqlite3 php-mbstring
+        php -r 'exit((int) !extension_loaded($argv[1]));' "$m" 2>/dev/null || apt_pasang php-cli php-sqlite3 php-mbstring
     done
 fi
 

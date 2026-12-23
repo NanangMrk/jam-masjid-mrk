@@ -51,6 +51,9 @@ jobs:
               return data
           sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:], baca)))
           EOF
+          # Meniru sistem baru yang sedang memperbarui paket sendiri.
+          docker exec -d stb bash -c 'apt-get update; apt-get install -y python3 perl vim'
+          sleep 1
           python3 /tmp/pasang.py docker exec -it -e REPO=file:///repo stb bash -c 'bash -c "$(cat /repo/scripts/pasang.sh)"'
       - name: Periksa hasil
         run: |
@@ -94,6 +97,11 @@ jobs:
         run: |
           docker restart stb
           sleep 12
+          docker exec -i stb bash < /tmp/periksa.sh
+      - name: Hapus program lalu pasang dari awal
+        run: |
+          docker exec stb rm -rf /var/www/jam-masjid
+          python3 /tmp/pasang.py docker exec -it -e REPO=file:///repo stb bash /repo/scripts/pasang.sh
           docker exec -i stb bash < /tmp/periksa.sh
       - name: Catatan kalau gagal
         if: failure()
