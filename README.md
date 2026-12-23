@@ -131,6 +131,14 @@ Perintah ketiga membuat akun dan meminta password minimal 8 karakter. Jalankan l
 - Layar TV: `http://localhost:8000/`
 - Dashboard: `http://localhost:8000/dashboard`
 
+Mau langsung melihat layar yang sudah terisi? Jalankan ini sebelum mengisi apa pun di dashboard:
+
+```bash
+php scripts/contoh.php
+```
+
+Isinya 7 event, 3 kartu infak, 6 ayat, dan 6 running text. Skrip ini hanya mau mengisi database yang masih kosong, jadi tidak menimpa data yang sudah ada. **Rekening dan QR-nya bukan asli.** Ganti atau hapus sebelum dipakai di masjid.
+
 Dari TV atau HP, ganti `localhost` dengan IP komputer. Setelah masuk, isi **Setelan › Profil & lokasi** lebih dulu.
 
 ### Pasang di server masjid
@@ -183,7 +191,7 @@ data/           database dan unggahan (dibuat otomatis, tidak ikut ke Git)
 docs/gambar/    gambar README
 migrations/     perubahan struktur database
 public/         satu-satunya folder yang dibuka web server
-scripts/        pembuatan akun admin
+scripts/        pembuatan akun admin dan pengisi data contoh
 tests/          tes jadwal dan teks ayat
 ```
 
