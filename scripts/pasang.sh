@@ -91,6 +91,9 @@ EOF
 fi
 
 if [ "$(sebagai php -r 'require $argv[1]; echo q("SELECT COUNT(*) FROM admins")->fetchColumn();' "$app/app/db.php")" = 0 ]; then
+    langkah "Mengisi data contoh"
+    # Ditolak skripnya sendiri kalau database sudah berisi data; pemasangan tetap lanjut.
+    sebagai php "$app/scripts/contoh.php" && contoh=1 || true
     langkah "Membuat akun admin"
     { : </dev/tty; } 2>/dev/null || gagal "jalankan dari terminal, supaya username dan password bisa diisi."
     until read -rp "Username: " nama </dev/tty && sebagai php "$app/scripts/admin.php" "$nama" </dev/tty; do echo "Coba lagi."; done
@@ -108,4 +111,5 @@ langkah "Selesai"
 echo "Dashboard : $alamat/dashboard"
 echo "Layar TV  : $alamat/"
 echo "Kunci IP $ip di router, lalu tambahkan TV di Setelan > Sambungkan TV."
+[ -z "${contoh:-}" ] || echo "PENTING: event, rekening, dan QR di layar masih contoh. Ganti atau hapus sebelum dipakai di masjid."
 [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" != no ] || echo "Perhatian: jam server belum tersinkron dengan internet. Cek dengan: timedatectl"

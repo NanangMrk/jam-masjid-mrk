@@ -66,7 +66,7 @@ jobs:
           systemctl is-enabled jam-masjid-tv nginx
           test -s $app/data/tvbro.apk
           test -s $app/data/tv-status.json
-          runuser -u www-data -- php -r 'require "/var/www/jam-masjid/app/db.php"; exit(q("SELECT username FROM admins")->fetchAll(PDO::FETCH_COLUMN) === ["uji"] ? 0 : 1);'
+          runuser -u www-data -- php -r 'require "/var/www/jam-masjid/app/db.php"; exit(q("SELECT username FROM admins")->fetchAll(PDO::FETCH_COLUMN) === ["uji"] && q("SELECT COUNT(*) FROM events")->fetchColumn() == 7 && count(cards(true)) === 3 ? 0 : 1);'
           EOF
           docker exec -i stb bash < /tmp/periksa.sh
       - name: Jalankan lagi, data harus tetap ada

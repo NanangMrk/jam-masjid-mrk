@@ -137,7 +137,9 @@ sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/NanangMrk/jam-masji
 
 **4. Buka dashboard dari HP** yang satu jaringan. Alamatnya ditampilkan di akhir pemasangan, misalnya `http://192.168.1.14:8000/dashboard`. Isi **Setelan › Profil & lokasi**, lalu kunci IP server itu di router.
 
-**5. Sambungkan TV.** Nyalakan [debugging jaringan di TV](#jam-terbuka-sendiri-saat-tv-menyala), buka **Setelan › Sambungkan TV**, tekan **Tambah TV**, dan pilih TV yang ditemukan. Tekan **Izinkan** di layar TV.
+**5. Ganti data contoh.** Pemasangan baru langsung terisi 7 event, 3 kartu infak, 6 ayat, dan 6 running text supaya layarnya tidak kosong. **Rekening dan QR-nya bukan asli.** Ganti atau hapus di dashboard sebelum dipakai di masjid.
+
+**6. Sambungkan TV.** Nyalakan [debugging jaringan di TV](#jam-terbuka-sendiri-saat-tv-menyala), buka **Setelan › Sambungkan TV**, tekan **Tambah TV**, dan pilih TV yang ditemukan. Tekan **Izinkan** di layar TV.
 
 | Keperluan | Caranya |
 |---|---|
