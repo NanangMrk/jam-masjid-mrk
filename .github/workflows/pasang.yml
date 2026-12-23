@@ -87,26 +87,27 @@ jobs:
           cat > /tmp/tv.sh <<'EOF'
           set -e
           # TV tiruan: port 5555 terbuka, dan adb palsu mencatat perintah yang diterima TV.
-          printf '%s\n' '#!/bin/bash' 'echo "$*" >> /tmp/adb.log' 'case "$*" in *dumpsys*) echo "mWakefulness=$(cat /tmp/layar)";; *"pm path"*) if [ -e /tmp/terpasang ]; then echo package:/x; fi;; *" install "*) touch /tmp/terpasang;; *"am start"*) echo "Starting: Intent";; esac' > /usr/local/bin/adb-palsu
+          printf '%s\n' '#!/bin/bash' 'echo "$*" >> /opt/tv/adb.log' 'case "$*" in *dumpsys*) echo "mWakefulness=$(cat /opt/tv/layar)";; *"pm path"*) if [ -e /opt/tv/terpasang ]; then echo package:/x; fi;; *" install "*) touch /opt/tv/terpasang;; *"am start"*) echo "Starting: Intent";; esac' > /usr/local/bin/adb-palsu
           chmod +x /usr/local/bin/adb-palsu
-          touch /tmp/adb.log; chmod 666 /tmp/adb.log; chmod 1777 /tmp; echo Awake > /tmp/layar
+          mkdir -p /opt/tv/www; touch /opt/tv/adb.log; chmod -R 777 /opt/tv; echo Awake > /opt/tv/layar
           mkdir -p /etc/systemd/system/jam-masjid-tv.service.d
           printf '[Service]\nEnvironment=ADB=/usr/local/bin/adb-palsu\n' > /etc/systemd/system/jam-masjid-tv.service.d/uji.conf
           systemctl daemon-reload; systemctl restart jam-masjid-tv
-          mkdir -p /tmp/tv-palsu; systemd-run -q --unit tv-palsu php -S 0.0.0.0:5555 -t /tmp/tv-palsu
+          printf '[Unit]\nBefore=jam-masjid-tv.service\n[Service]\nExecStart=/usr/bin/php -S 0.0.0.0:5555 -t /opt/tv/www\n[Install]\nWantedBy=multi-user.target\n' > /etc/systemd/system/tv-palsu.service
+          systemctl daemon-reload; systemctl enable --now tv-palsu
           sleep 1; systemctl is-active tv-palsu
           ip=$(hostname -I | awk '{print $1}'); url="http://$ip:8000/dashboard"; c=/tmp/kue; rm -f $c
           csrf() { curl -fsS -b $c -c $c "$url" | grep -o 'name="csrf" value="[^"]*' | head -1 | cut -d'"' -f4; }
           curl -fsS -b $c -c $c -o /dev/null -d action=login -d "csrf=$(csrf)" -d username=uji -d password=rahasia-uji "$url"
           curl -fsS -b $c -c $c -o /dev/null -d action=tv_save -d "csrf=$(csrf)" -d hal=atur -d bagian=tv -d nama=Uji -d "ip=$ip" -d is_active=on "$url"
-          dibuka() { grep -c "am start .*-d 'http://$ip:8000/' -p com.phlox.tvwebbrowser" /tmp/adb.log || true; }
-          tunggu() { for i in $(seq 40); do [ "$(dibuka)" = "$1" ] && return; sleep 1; done; echo "GAGAL: jam dibuka $(dibuka) kali, harusnya $1"; cat /tmp/adb.log; journalctl -u jam-masjid-tv -n 20 --no-pager; exit 1; }
-          tunggu 1; grep -q ' install ' /tmp/adb.log
-          echo Asleep > /tmp/layar; sleep 8; echo Awake > /tmp/layar
+          dibuka() { grep -c "am start .*-d 'http://$ip:8000/' -p com.phlox.tvwebbrowser" /opt/tv/adb.log || true; }
+          tunggu() { for i in $(seq 40); do [ "$(dibuka)" = "$1" ] && return; sleep 1; done; echo "GAGAL: jam dibuka $(dibuka) kali, harusnya $1"; cat /opt/tv/adb.log; journalctl -u jam-masjid-tv -n 20 --no-pager; exit 1; }
+          tunggu 1; grep -q ' install ' /opt/tv/adb.log
+          echo Asleep > /opt/tv/layar; sleep 8; echo Awake > /opt/tv/layar
           tunggu 2; sleep 11; tunggu 2
           curl -fsS -b $c "$url?hal=atur&bagian=tv" > /tmp/h; grep -q 'Terhubung' /tmp/h; grep -q 'jam dibuka' /tmp/h
           curl -fsS "http://$ip:8000/" | grep -q 'id="jadwal"'
-          [ "$(grep 'am start' /tmp/adb.log | grep -vc ":8000/")" = 0 ]
+          [ "$(grep 'am start' /opt/tv/adb.log | grep -vc ":8000/")" = 0 ]
           echo "TV OK: jam dibuka di http://$ip:8000/"
           runuser -u www-data -- php -r 'require "/var/www/jam-masjid/app/db.php"; q("DELETE FROM tv");'
           EOF
@@ -133,11 +134,22 @@ jobs:
           docker exec -i stb bash < /tmp/periksa.sh
       - name: Listrik dicabut dan log di RAM hilang, semua harus hidup sendiri
         run: |
+          # TV sudah menyala lebih dulu saat STB hidup lagi, jadi jam harus dibuka ulang.
+          docker exec stb runuser -u www-data -- php -r 'require "/var/www/jam-masjid/app/db.php"; q("DELETE FROM tv"); q("INSERT INTO tv (nama, ip, alamat) VALUES (?, ?, ?)", ["TV", "127.0.0.1", "http://127.0.0.1:8000/"]);'
+          dibuka() { docker exec stb grep -c 'am start' /opt/tv/adb.log || true; }
+          docker exec stb truncate -s 0 /opt/tv/adb.log
+          for i in $(seq 30); do [ "$(dibuka)" = 1 ] && break; sleep 1; done; [ "$(dibuka)" = 1 ]
+          sleep 6
           docker exec stb find /var/log -mindepth 1 -delete
           docker kill stb
           docker start stb
           sleep 12
           docker exec -i stb bash < /tmp/periksa.sh
+          for i in $(seq 25); do [ "$(dibuka)" = 2 ] && break; sleep 1; done
+          [ "$(dibuka)" = 2 ] || { echo "GAGAL: jam tidak dibuka lagi setelah listrik padam"; exit 1; }
+          docker exec stb systemctl restart jam-masjid-tv
+          sleep 16; [ "$(dibuka)" = 2 ] || { echo "GAGAL: jam dibuka ulang padahal layanan hanya dimulai ulang"; exit 1; }
+          echo "TV OK: jam dibuka lagi setelah listrik padam"
       - name: Hapus program lalu pasang dari awal
         run: |
           docker exec stb rm -rf /var/www/jam-masjid
