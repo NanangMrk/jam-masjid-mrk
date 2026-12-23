@@ -75,4 +75,12 @@ function keadaan(epoch, s) {
   return hasil;
 }
 
-if (typeof module !== 'undefined') module.exports = { jadwal, keadaan, DAY, MIN };
+const BULAN_HIJRIAH = ['Muharram', 'Safar', 'Rabiulawal', 'Rabiulakhir', 'Jumadilawal', 'Jumadilakhir', 'Rajab', 'Syakban', 'Ramadan', 'Syawal', 'Zulkaidah', 'Zulhijah'];
+// Nama bulan ditulis sendiri, karena browser di sebagian TV menyebut Rajab sebagai "Juli".
+function hijriah(ms) {
+  const bagian = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { timeZone: 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(ms);
+  const ambil = jenis => parseInt(bagian.find(b => b.type === jenis).value, 10);
+  return `${ambil('day')} ${BULAN_HIJRIAH[ambil('month') - 1]} ${ambil('year')} H`;
+}
+
+if (typeof module !== 'undefined') module.exports = { jadwal, keadaan, hijriah, DAY, MIN };

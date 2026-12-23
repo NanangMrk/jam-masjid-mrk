@@ -252,7 +252,7 @@ function gambar() {
   teks('detik', dua(d.getUTCSeconds()));
   teks('masehi', tanggal(k.kini));
   teks('hijriah', s.features.hijri
-    ? new Intl.DateTimeFormat('id-ID-u-ca-islamic-umalqura', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(k.kini + s.hijri_adj * DAY)
+    ? hijriah(k.kini + s.hijri_adj * DAY)
     : '');
   teks('berikut', sebut(k.berikut.nama));
   teks('berikut-jam', jamMenit(k.berikut.waktu));

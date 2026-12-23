@@ -1,6 +1,6 @@
 // Jalankan: node tests/hisab.test.js
 const assert = require('assert');
-const { jadwal, keadaan, MIN } = require('../public/assets/hisab.js');
+const { jadwal, keadaan, hijriah, MIN } = require('../public/assets/hisab.js');
 
 const p = () => ({ adj: 0, adzan: 3, iqomah: 10 });
 const s = {
@@ -15,6 +15,10 @@ const acuan = { subuh: '04:13', dzuhur: '11:54', ashar: '15:20', maghrib: '18:08
 const hari = Date.UTC(2026, 11, 21);
 const t = jadwal(hari, s);
 for (const n in acuan) assert(Math.abs(t[n] - m(acuan[n])) <= 1, `${n}: ${t[n]} vs ${acuan[n]}`);
+
+assert.strictEqual(hijriah(Date.UTC(2026, 11, 23)), '14 Rajab 1448 H');
+assert.strictEqual(hijriah(Date.UTC(2027, 1, 8)), '1 Ramadan 1448 H');
+assert.strictEqual(hijriah(Date.UTC(2027, 2, 9)), '1 Syawal 1448 H');
 
 const TINGGI = {"32.73": {"subuh": "04:08", "dzuhur": "11:51", "ashar": "15:17", "maghrib": "18:11", "isya": "19:22", "syuruq": "05:24"}, "94.05": {"subuh": "04:10", "dzuhur": "11:51", "ashar": "15:17", "maghrib": "18:06", "isya": "19:21", "syuruq": "05:29"}};
 // Dataran tinggi: Kota Bandung dan Kabupaten Puncak pada tanggal yang sama (data Kemenag)
