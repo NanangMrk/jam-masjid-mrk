@@ -119,17 +119,34 @@ flowchart LR
 
 ### Pasang otomatis di server masjid
 
-Untuk STB atau komputer dengan Debian 12, Ubuntu 22.04, Armbian yang setara, atau yang lebih baru. Jalankan satu perintah ini:
+**Yang dibutuhkan:** STB atau komputer dengan Debian 12, Ubuntu 22.04, Armbian yang setara, atau yang lebih baru. Internet dibutuhkan saat memasang dan memperbarui. Pemasangan dari nol sudah diuji di Debian 12 dan 13 serta Ubuntu 22.04 dan 24.04.
+
+**1. Siapkan `curl` dan `sudo`.** Lewati kalau sudah ada. Di Debian yang masih baru, masuk sebagai `root` lalu jalankan:
+
+```bash
+apt update && apt install -y curl sudo
+```
+
+**2. Jalankan pemasang.** Skrip ini memasang PHP, Nginx, `adb`, programnya, dan layanan pembuka jam di TV:
 
 ```bash
 sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/NanangMrk/jam-masjid-mrk/main/scripts/pasang.sh)"
 ```
 
-Kalau `curl` atau `sudo` belum ada (biasa di Debian baru), masuk sebagai `root` dan jalankan `apt update && apt install -y curl sudo` dulu.
+**3. Buat akun admin** saat diminta: isi username, lalu password minimal 8 karakter. Tidak ada akun bawaan. Password memang tidak terlihat saat diketik.
 
-Skrip ini memasang PHP, Nginx, `adb`, programnya, dan layanan pembuka jam di TV. Di tengah jalan Anda diminta membuat username dan password admin. Setelah selesai, alamat dashboard ditampilkan, dan sisanya diatur dari HP. Internet hanya dibutuhkan saat memasang.
+**4. Buka dashboard dari HP** yang satu jaringan. Alamatnya ditampilkan di akhir pemasangan, misalnya `http://192.168.1.14:8000/dashboard`. Isi **Setelan › Profil & lokasi**, lalu kunci IP server itu di router.
 
-**Memperbarui:** jalankan perintah yang sama. Data masjid di folder `data/` tidak dihapus.
+**5. Sambungkan TV.** Nyalakan [debugging jaringan di TV](#jam-terbuka-sendiri-saat-tv-menyala), buka **Setelan › Sambungkan TV**, tekan **Tambah TV**, dan pilih TV yang ditemukan. Tekan **Izinkan** di layar TV.
+
+| Keperluan | Caranya |
+|---|---|
+| Memperbarui program | Jalankan lagi perintah di langkah 2. Data masjid di folder `data/` tidak dihapus |
+| Lupa password | `sudo runuser -u www-data -- php /var/www/jam-masjid/scripts/admin.php namaanda` |
+| Mencadangkan data | Salin folder `/var/www/jam-masjid/data` |
+| Melihat catatan pembuka TV | `sudo journalctl -u jam-masjid-tv -f` |
+
+Program dipasang di `/var/www/jam-masjid`. Kalau jam masjid sudah pernah dipasang dengan Nginx di folder lain, skrip memperbarui folder itu.
 
 ### Coba di komputer
 
