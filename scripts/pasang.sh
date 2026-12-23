@@ -124,8 +124,11 @@ periksa "Isi layar" /api/display '"settings"'
 periksa "Dashboard" /dashboard 'name="csrf"'
 # Pernah rusak: Nginx tidak meneruskan "?..." sehingga semua menu dashboard kembali ke Beranda.
 periksa "Menu dashboard" '/api/ayat?surah=94&dari=5&sampai=6' 'Asy-Syarh'
-ip=$(hostname -I | awk '{print $1}')
+ip=$(ip -4 route get 192.0.2.1 2>/dev/null | sed -nE 's/.* src ([0-9.]+).*/\1/p' || true)
+[ -n "$ip" ] || ip=$(hostname -I | awk '{print $1}')
 alamat="http://$ip"; [ "$port" = 80 ] || alamat="$alamat:$port"
+# TV yang alamat jamnya salah atau sudah berubah langsung dibetulkan dan dibukakan lagi.
+sebagai php -r 'require $argv[1]; q("UPDATE tv SET alamat = ?, minta = ? WHERE alamat <> ?", [$argv[2], "buka", $argv[2]]);' "$app/app/db.php" "$alamat/"
 langkah "Selesai"
 echo "Dashboard : $alamat/dashboard"
 echo "Layar TV  : $alamat/"

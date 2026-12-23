@@ -73,6 +73,7 @@ jobs:
             curl -fsS -b /tmp/c "localhost:8000/dashboard?hal=${m%%=*}" > /tmp/h; grep -q "<title>${m#*=} " /tmp/h
           done
           curl -fsS -b /tmp/c 'localhost:8000/dashboard?hal=atur&bagian=tv' > /tmp/h; grep -q 'Tambah TV' /tmp/h
+          grep -E 'class="alamat" value="http://[0-9.]+:8000/"' /tmp/h
           runuser -u www-data -- php -r 'require "/var/www/jam-masjid/app/db.php"; q("DELETE FROM admins WHERE id = 2");'
           systemctl is-active jam-masjid-tv nginx
           systemctl is-enabled jam-masjid-tv nginx
@@ -83,8 +84,11 @@ jobs:
           docker exec -i stb bash < /tmp/periksa.sh
       - name: Jalankan lagi, data harus tetap ada
         run: |
+          docker exec stb grep HTTP_HOST /etc/nginx/fastcgi_params || true
+          docker exec stb runuser -u www-data -- php -r 'require "/var/www/jam-masjid/app/db.php"; q("INSERT INTO tv (nama, ip, alamat) VALUES (?, ?, ?)", ["TV", "10.255.255.1", "http://1.2.3.4/"]);'
           docker exec -e REPO=file:///repo stb bash /repo/scripts/pasang.sh
           docker exec -i stb bash < /tmp/periksa.sh
+          docker exec stb runuser -u www-data -- php -r 'require "/var/www/jam-masjid/app/db.php"; $a = q("SELECT alamat FROM tv")->fetchColumn(); echo $a; exit(preg_match("~^http://[0-9.]+:8000/$~", $a) && $a !== "http://1.2.3.4/" ? 0 : 1);'
       - name: Perbarui pemasangan lama tanpa git
         run: |
           docker exec stb rm -rf /var/www/jam-masjid/.git

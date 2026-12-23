@@ -44,6 +44,9 @@ function ip_server(): ?string
 function alamat_tv(): string
 {
     $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    // Nginx di beberapa sistem mengirim nama server tanpa port, padahal tanpa port TV membuka situs lain di port 80.
+    $port = (int) ($_SERVER['SERVER_PORT'] ?? 80);
+    if ($port !== 80 && !preg_match('/:\d+$/', $host)) $host .= ":$port";
     if (preg_match('/^(localhost|127\.0\.0\.1)(:\d+)?$/', $host, $m)) {
         $host = (ip_server() ?? $m[1]) . ($m[2] ?? '');
     }
