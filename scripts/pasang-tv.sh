@@ -35,6 +35,8 @@ Wants=network-online.target
 [Service]
 User=$pemilik
 StateDirectory=jam-masjid
+RuntimeDirectory=jam-masjid
+RuntimeDirectoryPreserve=yes
 Environment=HOME=/var/lib/jam-masjid ANDROID_ADB_SERVER_PORT=5038
 ExecStart="$php" "$app/scripts/tv.php"
 Restart=always

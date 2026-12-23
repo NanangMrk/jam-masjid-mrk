@@ -32,6 +32,12 @@ $versi = fn() => filemtime(__FILE__) . filemtime(dirname(__DIR__) . '/app/tv_adb
 $awal = $versi();
 // Kalau layanan hanya dimulai ulang sebentar, TV yang sudah menyala tidak dibuka lagi.
 $status = status_tv() ?? [];
+// Setelah STB mati, catatan lama tidak berlaku: TV mungkin ikut mati dan menyala lebih dulu. Folder ini kosong setiap STB baru menyala.
+$tanda = getenv('RUNTIME_DIRECTORY');
+if ($tanda && !is_file("$tanda/berjalan")) {
+    $status = [];
+    touch("$tanda/berjalan");
+}
 
 while (true) {
     $baru = [];
