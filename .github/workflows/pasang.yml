@@ -126,6 +126,11 @@ jobs:
           docker exec -e REPO=file:///repo stb bash /repo/scripts/pasang.sh
           docker exec -i stb bash < /tmp/periksa.sh
           docker exec stb test -d /var/www/jam-masjid/.git
+      - name: Nginx mati karena folder log hilang, pemasang harus menghidupkannya
+        run: |
+          docker exec stb bash -c 'rm -r /etc/systemd/system/nginx.service.d; systemctl daemon-reload; systemctl stop nginx; rm -r /var/log/nginx; ! systemctl start nginx; ! nginx -T >/dev/null'
+          docker exec -e REPO=file:///repo stb bash /repo/scripts/pasang.sh
+          docker exec -i stb bash < /tmp/periksa.sh
       - name: Listrik dicabut dan log di RAM hilang, semua harus hidup sendiri
         run: |
           docker exec stb find /var/log -mindepth 1 -delete

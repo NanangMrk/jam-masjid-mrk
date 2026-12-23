@@ -15,6 +15,8 @@ command -v apt-get >/dev/null && command -v systemctl >/dev/null || gagal "butuh
 
 # Pemasangan lama dicari dari konfigurasi Nginx, supaya folder dan alamatnya tetap dipakai.
 app=${FOLDER:-}
+# Tanpa folder log ini, Nginx tidak menyala dan "nginx -T" di bawah tidak bisa membaca konfigurasinya.
+! command -v nginx >/dev/null || mkdir -p /var/log/nginx
 if [ -z "$app" ] && command -v nginx >/dev/null; then
     while read -r root; do
         if [ -f "$root/../app/tv.php" ]; then app=$(cd "$root/.." && pwd); break; fi
@@ -120,7 +122,14 @@ Restart=on-failure
 RestartSec=5
 EOF
 systemctl daemon-reload
-systemctl enable nginx jam-masjid-tv $(systemctl list-units --plain --no-legend --state=active 'php*-fpm.service' | awk '{print $1}')
+fpm=$(systemctl list-units --all --plain --no-legend --state=active,failed 'php*-fpm.service' | awk '{print $1}')
+systemctl enable nginx jam-masjid-tv $fpm
+# Yang sedang mati dinyalakan juga, misalnya setelah listrik STB dicabut.
+for u in nginx $fpm; do
+    systemctl is-active --quiet "$u" && continue
+    systemctl reset-failed "$u" 2>/dev/null || true
+    systemctl start "$u" || { journalctl -u "$u" -n 15 --no-pager; gagal "$u tidak bisa menyala. Penyebabnya ada di pesan di atas."; }
+done
 
 port=$(nginx -T 2>/dev/null | awk -v r="$app/public" '/^[[:space:]]*server[[:space:]]*\{/ {p=""} /^[[:space:]]*listen/ && !p {p=$2; gsub(/;|.*:/, "", p)} /^[[:space:]]*root/ {gsub(/[";]|\/+;?$/, "", $2); if ($2 == r) {print p; exit}}')
 [ -n "$port" ] || gagal "program terpasang, tetapi belum ada konfigurasi Nginx untuk $app/public. Contohnya ada di README."
