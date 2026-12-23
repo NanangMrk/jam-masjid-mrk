@@ -72,7 +72,7 @@ Di HP, dashboard tampil seperti aplikasi dengan menu di bawah:
 | Setelan › Jam | Format, ukuran, ketebalan, tanggal Hijriah |
 | Setelan › Durasi | Lama tiap slide, masuk waktu, iqomah, Jumat |
 | Setelan › Isi layar | Nyalakan atau matikan tiap bagian |
-| Setelan › Sambungkan TV | Alamat layar TV, panduan, dan prompt AI |
+| Setelan › Sambungkan TV | Daftar IP TV, status tiap TV, buka jam dari jauh, dan prompt AI |
 | Setelan › Akun | Ganti password |
 
 ## Teknologi
@@ -117,6 +117,18 @@ flowchart LR
 
 ## Pemasangan
 
+### Pasang otomatis di server masjid
+
+Untuk STB atau komputer dengan Debian 12, Ubuntu 22.04, Armbian yang setara, atau yang lebih baru. Jalankan satu perintah ini:
+
+```bash
+sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/NanangMrk/jam-masjid-mrk/main/scripts/pasang.sh)"
+```
+
+Skrip ini memasang PHP, Nginx, `adb`, programnya, dan layanan pembuka jam di TV. Di tengah jalan Anda diminta membuat username dan password admin. Setelah selesai, alamat dashboard ditampilkan, dan sisanya diatur dari HP. Internet hanya dibutuhkan saat memasang.
+
+**Memperbarui:** jalankan perintah yang sama. Data masjid di folder `data/` tidak dihapus.
+
 ### Coba di komputer
 
 ```bash
@@ -141,7 +153,7 @@ Isinya 7 event, 3 kartu infak, 6 ayat, dan 6 running text. Skrip ini hanya mau m
 
 Dari TV atau HP, ganti `localhost` dengan IP komputer. Setelah masuk, isi **Setelan › Profil & lokasi** lebih dulu.
 
-### Pasang di server masjid
+### Pasang manual di server masjid
 
 Contoh konfigurasi Nginx. Sesuaikan folder dan versi PHP-nya:
 
@@ -171,9 +183,24 @@ server {
 
 ## Jam terbuka sendiri saat TV menyala
 
-Buka **Setelan › Sambungkan TV**, isi IP TV, lalu salin prompt-nya ke AI yang bisa menjalankan perintah di komputer.
+Pengurus cukup memasukkan IP TV di **Setelan › Sambungkan TV**. Setiap kali TV itu dinyalakan, server membuka halaman jam lewat `adb`.
 
-Untuk mengaturnya sendiri, pasang [Open on wake](https://github.com/Gathin23/cleanyourtv/tree/main/addons/wake-app) di TV, aktifkan debugging, lalu jalankan:
+1. Lewati langkah ini kalau memakai pemasangan otomatis. Kalau memasang manual, jalankan sekali di server:
+
+   ```bash
+   sudo bash scripts/pasang-tv.sh
+   ```
+
+   Skrip ini memasang `adb`, mengunduh browser [TV Bro](https://github.com/truefedex/tv-bro), dan membuat layanan `jam-masjid-tv`.
+2. Nyalakan debugging jaringan di TV, lalu kunci IP server dan TV di router.
+3. Buka dashboard lewat IP server, tambahkan TV, lalu tekan **Izinkan** di layar TV.
+4. Kalau statusnya "TV Bro belum terpasang", ketuk TV itu lalu pilih **Pasang TV Bro**.
+
+Debugging harus tetap menyala di TV, jadi pakai hanya di jaringan yang Anda percaya. Catatan layanan bisa dilihat dengan `journalctl -u jam-masjid-tv -f`.
+
+### Cara lain tanpa layanan
+
+Cara ini tetap membuka jam walau server sedang mati. Salin prompt di halaman yang sama ke AI yang bisa menjalankan perintah di komputer. Untuk mengaturnya sendiri, pasang [Open on wake](https://github.com/Gathin23/cleanyourtv/tree/main/addons/wake-app) di TV, aktifkan debugging, lalu jalankan:
 
 ```bash
 adb connect IP_TV:5555
@@ -191,8 +218,8 @@ data/           database dan unggahan (dibuat otomatis, tidak ikut ke Git)
 docs/gambar/    gambar README
 migrations/     perubahan struktur database
 public/         satu-satunya folder yang dibuka web server
-scripts/        pembuatan akun admin dan pengisi data contoh
-tests/          tes jadwal dan teks ayat
+scripts/        pemasang, akun admin, data contoh, dan layanan pembuka jam di TV
+tests/          tes jadwal, teks ayat, dan pembuka TV
 ```
 
 Menjalankan tes:
@@ -200,13 +227,14 @@ Menjalankan tes:
 ```bash
 node tests/hisab.test.js
 php tests/quran.test.php
+php tests/tv.test.php
 ```
 
 Untuk melihat layar pada waktu tertentu, tambahkan `simulasi` di alamat, misalnya `http://localhost:8000/?simulasi=2026-12-25T11:53:00`.
 
 ## Batasan saat ini
 
-- Belum dites berhari-hari di TV dan STB sungguhan.
+- Belum dites berhari-hari di TV dan STB sungguhan, termasuk layanan pembuka jam di TV.
 - Tidak mengeluarkan suara adzan.
 - Satu server untuk satu masjid, dan semua TV menampilkan hal yang sama.
 - Cadangan data masih manual, belum ada tombolnya di dashboard.

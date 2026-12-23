@@ -455,21 +455,64 @@ $toast = $flash ? '<p class="toast ' . ($flashOk ? 'baik' : 'buruk') . '" role="
     <p class="bantu">TV harus tersambung ke WiFi atau jaringan yang sama dengan server jam.</p>
     <div><a class="tombol" href="/" target="_blank"><?= icon('layar') ?> Lihat layar TV</a></div>
   </section>
-  <section class="kartu"><h2>Supaya jam terbuka sendiri saat TV menyala</h2>
-    <p class="bantu">Cukup sekali di tiap TV. AI yang mengatur TV-nya, Anda tinggal menyalin prompt.</p>
+  <?php $daftarTv = q('SELECT * FROM tv ORDER BY id')->fetchAll(); $status = status_tv(); ?>
+  <section class="kartu tumpuk"><h2>Buka jam otomatis di TV</h2>
+    <p class="bantu">Jam terbuka sendiri setiap kali TV di daftar ini dinyalakan.</p>
+    <div id="daftar-tv" class="tumpuk">
+      <?php if ($status === null): ?>
+      <div class="peringatan">Layanan pembuka TV belum berjalan. Pasang sekali saja di terminal server jam:<code class="perintah">sudo bash <?= e(dirname(__DIR__)) ?>/scripts/pasang-tv.sh</code></div>
+      <?php endif ?>
+      <?php if ($daftarTv): ?>
+      <div class="daftar-tv">
+        <?php foreach ($daftarTv as $t): $st = $status[$t['id']] ?? null; ?>
+        <button type="button" class="baris" data-buka="tv-<?= $t['id'] ?>"><?= icon('tv') ?><span><?= e($t['nama']) ?><small><?= e($t['ip']) ?> · <?= !$t['is_active'] ? 'Nonaktif' : ($st ? e(STATUS_TV[$st['status']]) . ($st['dibuka'] ? ', jam dibuka ' . gmdate('H:i', $st['dibuka'] + $s['tz'] * 3600) : '') : ($status === null ? 'Belum dicek' : 'Sedang dicek')) ?></small></span><?= icon('lanjut') ?></button>
+        <?php endforeach ?>
+      </div>
+      <?php endif ?>
+    </div>
+    <div><button type="button" class="tombol utama" data-buka="tv-0"><?= icon('tambah') ?> Tambah TV</button></div>
+  </section>
+  <?php foreach ([...$daftarTv, null] as $t): $id = $t['id'] ?? 0; ?>
+  <?php /* Form terpisah, supaya Enter di isian tetap berarti Simpan */ if ($t): ?><form method="post" id="perintah-<?= $id ?>" hidden><?= $csrf ?><input type="hidden" name="id" value="<?= $id ?>"></form><?php endif ?>
+  <dialog id="tv-<?= $id ?>" aria-labelledby="judul-<?= $id ?>">
+    <form method="post"><?= $csrf ?><input type="hidden" name="id" value="<?= $id ?>">
+      <div class="kepala"><h2 id="judul-<?= $id ?>"><?= $t ? 'Ubah TV' : 'TV baru' ?></h2><button type="button" data-tutup aria-label="Tutup"><?= icon('tutup') ?></button></div>
+      <div class="badan">
+        <label class="isian"><span>Nama TV</span><input name="nama" value="<?= e($t['nama'] ?? '') ?>" maxlength="60" placeholder="TV ruang utama"></label>
+        <label class="isian"><span>IP TV</span><input name="ip" value="<?= e($t['ip'] ?? '') ?>" inputmode="decimal" placeholder="192.168.1.50" autocomplete="off" required></label>
+        <?= saklar('is_active', (bool) ($t['is_active'] ?? 1), 'Buka jam saat TV menyala') ?>
+        <?php if ($t && $t['is_active']): ?>
+        <div class="deret">
+          <button class="tombol" name="action" value="tv_buka" form="perintah-<?= $id ?>">Buka jam sekarang</button>
+          <button class="tombol" name="action" value="tv_pasang" form="perintah-<?= $id ?>">Pasang TV Bro</button>
+        </div>
+        <p class="bantu">TV Bro adalah browser yang membuka jam. Pasang kalau statusnya "TV Bro belum terpasang".</p>
+        <?php endif ?>
+      </div>
+      <div class="kaki">
+        <button class="tombol utama" name="action" value="tv_save">Simpan</button>
+        <?php if ($t): ?><button class="tombol bahaya" name="action" value="tv_delete" formnovalidate data-tanya="Hapus TV ini dari daftar?">Hapus</button><?php endif ?>
+      </div>
+    </form>
+  </dialog>
+  <?php endforeach ?>
+  <section class="kartu"><h2>Persiapan di TV</h2>
+    <p class="bantu">Cukup sekali untuk setiap TV.</p>
     <ol class="langkah">
-      <li><b>Kunci alamat server.</b> Di pengaturan router, buat IP server jam tetap supaya alamat di atas tidak berubah.</li>
+      <li><b>Kunci IP server dan TV</b> di pengaturan router, supaya tidak berubah.</li>
       <li><b>Nyalakan debugging di TV.</b> Biasanya: Setelan, Sistem, Tentang, lalu tekan OK 7 kali di nomor build. Setelah itu buka Opsi developer dan nyalakan debugging USB atau jaringan.</li>
-      <li><b>Isi IP TV</b> di bawah. IP-nya ada di pengaturan jaringan TV.</li>
-      <li><b>Salin prompt, tempel ke AI di komputer.</b> Pakai AI yang bisa menjalankan perintah, misalnya Claude Code, di komputer yang satu jaringan dengan TV. AI chat biasa di HP tidak bisa.</li>
-      <li><b>Tekan Izinkan</b> saat muncul pertanyaan di layar TV, lalu ikuti arahan AI.</li>
+      <li><b>Tambahkan TV di atas.</b> IP-nya ada di pengaturan jaringan TV.</li>
+      <li><b>Tekan Izinkan di layar TV.</b> Centang "Selalu izinkan" supaya tidak ditanya lagi.</li>
     </ol>
   </section>
-  <section class="kartu tumpuk"><h2>Prompt untuk AI</h2>
+  <details class="kartu manual"><summary>Cara lain: pakai prompt AI</summary>
+    <div class="tumpuk">
+    <p class="bantu">Untuk TV yang harus bisa membuka jam walau server sedang mati. Tempel prompt ini ke AI yang bisa menjalankan perintah, misalnya Claude Code, di komputer yang satu jaringan dengan TV.</p>
     <label class="isian"><span>IP TV</span><input id="ip-tv" inputmode="decimal" placeholder="192.168.1.50" autocomplete="off"></label>
     <label class="isian"><span>Prompt</span><textarea id="prompt-tv" rows="12" readonly data-pola="<?= e($pola = str_replace('{ALAMAT}', $alamat, file_get_contents(__DIR__ . '/prompt_tv.txt'))) ?>"><?= e($pola) ?></textarea></label>
     <div><button type="button" class="tombol utama" id="salin-prompt">Salin prompt</button></div>
-  </section>
+    </div>
+  </details>
 <?php else: ?>
   <form method="post" class="kartu tumpuk"><?= $csrf ?>
     <h2>Ganti password</h2>

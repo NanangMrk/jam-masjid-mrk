@@ -1,4 +1,5 @@
 <?php
+require __DIR__ . '/tv_adb.php';
 const PRAYERS = ['subuh' => 'Subuh', 'dzuhur' => 'Dzuhur', 'ashar' => 'Ashar', 'maghrib' => 'Maghrib', 'isya' => 'Isya'];
 const FEATURES = [
     'phases' => 'Masuk waktu, iqomah, dan khutbah Jumat', 'jumat' => 'Mode Jumat', 'infak' => 'Kartu infak di samping jam', 'infak_penuh' => 'Infak layar penuh', 'event' => 'Event', 'ayat' => "Ayat Al-Qur'an",
@@ -248,6 +249,20 @@ function save_ayat(): void
         : q('INSERT INTO ayat (surah, dari, sampai, is_active, durasi) VALUES (?, ?, ?, ?, ?)', $row);
 }
 
+function save_tv(): void
+{
+    $ip = str_in('ip');
+    if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) throw new DomainException('IP TV tidak valid. Contoh yang benar: 192.168.1.50');
+    // Alamat ini dijalankan di TV, jadi bentuknya dibatasi.
+    $alamat = alamat_tv();
+    if (!preg_match('~^http://[\w.-]+(:\d+)?/$~D', $alamat)) throw new DomainException('buka dashboard lewat alamat IP server, lalu coba lagi.');
+    $id = (int) ($_POST['id'] ?? 0);
+    if (q('SELECT 1 FROM tv WHERE ip = ? AND id <> ?', [$ip, $id])->fetch()) throw new DomainException('IP itu sudah dipakai TV lain di daftar.');
+    $row = [str_in('nama', 60) ?: "TV $ip", $ip, (int) isset($_POST['is_active']), $alamat];
+    $id ? q('UPDATE tv SET nama = ?, ip = ?, is_active = ?, alamat = ? WHERE id = ?', [...$row, $id])
+        : q('INSERT INTO tv (nama, ip, is_active, alamat) VALUES (?, ?, ?, ?)', $row);
+}
+
 function handle(string $action): void
 {
     $gambar = in_array($action, ['card_save', 'event_save', 'tampilan'], true) ? save_image() : null;
@@ -269,6 +284,9 @@ function handle(string $action): void
                 break;
             case 'ayat_save': save_ayat(); break;
             case 'ayat_delete': q('DELETE FROM ayat WHERE id = ?', [$id]); break;
+            case 'tv_save': save_tv(); break;
+            case 'tv_delete': q('DELETE FROM tv WHERE id = ?', [$id]); break;
+            case 'tv_buka': case 'tv_pasang': q('UPDATE tv SET minta = ? WHERE id = ?', [substr($action, 3), $id]); break;
             case 'password': save_password(); break;
             case 'text_save': save_text(); break;
             case 'text_delete': q('DELETE FROM running_texts WHERE id = ?', [$id]); break;
@@ -300,7 +318,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         try {
             handle($action);
-            [$ok, $msg] = [true, $action === 'password' ? 'Password sudah diganti.' : 'Tersimpan. TV ikut berubah sebentar lagi.'];
+            [$ok, $msg] = [true, match ($action) {
+                'password' => 'Password sudah diganti.', 'tv_save', 'tv_delete' => 'Daftar TV tersimpan.', 'tv_buka', 'tv_pasang' => 'Perintah dikirim ke TV.',
+                default => 'Tersimpan. TV ikut berubah sebentar lagi.',
+            }];
         } catch (DomainException $e) {
             $msg = 'Belum tersimpan: ' . $e->getMessage();
         }

@@ -171,6 +171,8 @@ dialog form { display: flex; flex-direction: column; max-height: inherit; }
 .slide-slide i, .koreksi i { font-style: normal; font-size: .85rem; color: var(--redup); }
 .contoh { margin: .75rem 0 .5rem; }
 .alamat { font-weight: 600; }
+.daftar-tv .baris { padding-inline: 0; }
+.perintah { display: block; margin-top: .5rem; padding: .6rem .75rem; border-radius: 8px; background: rgb(255 255 255 / .7); font-size: .85rem; overflow-wrap: anywhere; user-select: all; }
 .langkah { display: grid; gap: .8rem; margin-top: .9rem; padding-left: 1.3rem; }
 .langkah li { padding-left: .3rem; }
 .langkah li::marker { font-weight: 700; color: var(--pokok); }

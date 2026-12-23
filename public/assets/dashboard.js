@@ -132,6 +132,14 @@ if ($('setelan-jam')) {
   coba();
 }
 
+// Sambungkan TV: status tiap TV diperbarui tanpa memuat ulang halaman
+if ($('daftar-tv')) setInterval(async () => {
+  const r = await fetch(location.href).catch(() => null);
+  if (!r?.ok) return;
+  const baru = new DOMParser().parseFromString(await r.text(), 'text/html').getElementById('daftar-tv');
+  if (baru && baru.innerHTML !== $('daftar-tv').innerHTML) $('daftar-tv').replaceWith(baru);
+}, 5000);
+
 // Sambungkan TV: prompt untuk AI
 if ($('prompt-tv')) {
   const prompt = $('prompt-tv'), ip = $('ip-tv'), tombol = $('salin-prompt');

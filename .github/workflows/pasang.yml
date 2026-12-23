@@ -1,0 +1,54 @@
+name: Uji pemasang
+on:
+  push:
+    paths: ['scripts/**', 'app/**', 'migrations/**', 'tests/**', 'public/**', '.github/workflows/pasang.yml']
+permissions:
+  contents: read
+jobs:
+  pasang:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pasang baru
+        run: |
+          sudo git config --system --add safe.directory '*'
+          printf 'uji\nrahasia-uji\n' | script -qec "sudo REPO=file://$PWD bash scripts/pasang.sh" /dev/null
+      - name: Periksa hasil
+        run: |
+          cat > /tmp/periksa.sh <<'EOF'
+          set -ex
+          curl -fsS localhost:8000/health
+          curl -fsS localhost:8000/dashboard | grep -q 'name="password"'
+          curl -fsS localhost:8000/api/display | grep -q '"settings"'
+          curl -fsSI "localhost:8000/assets/tv.js" | grep -qi 'max-age=31536000'
+          [ "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/data/jam.db)" = 404 ]
+          systemctl is-active jam-masjid-tv
+          systemctl is-enabled jam-masjid-tv nginx
+          sudo test -s /var/www/jam-masjid/data/tvbro.apk
+          sudo grep -q . /var/www/jam-masjid/data/tv-status.json
+          sudo runuser -u www-data -- php -r 'require "/var/www/jam-masjid/app/db.php"; exit(q("SELECT username FROM admins")->fetchAll(PDO::FETCH_COLUMN) === ["uji"] ? 0 : 1);'
+          EOF
+          bash /tmp/periksa.sh
+      - name: Jalankan lagi, data harus tetap ada
+        run: |
+          sudo REPO=file://$PWD bash scripts/pasang.sh
+          bash /tmp/periksa.sh
+      - name: Pemasangan lama tanpa git
+        run: |
+          sudo rm -rf /var/www/jam-masjid/.git
+          sudo REPO=file://$PWD bash scripts/pasang.sh
+          bash /tmp/periksa.sh
+          sudo test -d /var/www/jam-masjid/.git
+      - name: Tes program
+        run: |
+          node tests/hisab.test.js
+          php tests/quran.test.php
+          php tests/tv.test.php
+      - name: Catatan kalau gagal
+        if: failure()
+        run: sudo journalctl -u jam-masjid-tv -u nginx -n 50 --no-pager

@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Memasang Jam Masjid TV lengkap di Debian, Ubuntu, atau Armbian. Jalankan lagi untuk memperbarui; data masjid tidak dihapus.
+# Pakai: sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/NanangMrk/jam-masjid-mrk/main/scripts/pasang.sh)"
+# Pilihan: FOLDER=/lokasi/program kalau pemasangan lama tidak ditemukan sendiri.
+set -euo pipefail
+REPO=${REPO:-https://github.com/NanangMrk/jam-masjid-mrk.git}
+export DEBIAN_FRONTEND=noninteractive
+
+langkah() { printf '\n== %s\n' "$1"; }
+gagal() { printf '\nGAGAL: %s\n' "$1" >&2; exit 1; }
+trap 'printf "\nBerhenti di baris %s. Perbaiki pesan di atas, lalu jalankan lagi.\n" "$LINENO" >&2' ERR
+
+[ "$(id -u)" = 0 ] || gagal "jalankan dengan sudo."
+command -v apt-get >/dev/null && command -v systemctl >/dev/null || gagal "butuh Debian, Ubuntu, atau Armbian dengan systemd."
+
+# Pemasangan lama dicari dari konfigurasi Nginx, supaya folder dan alamatnya tetap dipakai.
+app=${FOLDER:-}
+if [ -z "$app" ] && command -v nginx >/dev/null; then
+    while read -r root; do
+        if [ -f "$root/../app/tv.php" ]; then app=$(cd "$root/.." && pwd); break; fi
+    done < <(nginx -T 2>/dev/null | sed -nE 's/^[[:space:]]*root[[:space:]]+"?([^";]+)"?;.*/\1/p')
+fi
+if [ -n "$app" ]; then
+    [ -f "$app/app/tv.php" ] || gagal "$app bukan folder Jam Masjid."
+    baru=
+else
+    app=/var/www/jam-masjid
+    baru=1
+    [ ! -e "$app" ] || [ -d "$app/.git" ] || gagal "$app sudah ada tetapi belum dikenali. Pindahkan dulu folder itu."
+fi
+
+langkah "Memasang paket yang dibutuhkan"
+apt-get update
+if [ "$baru" ]; then
+    versi=$(apt-cache policy php-fpm | sed -nE 's/.*Candidate: ([0-9]+:)?([0-9]+\.[0-9]+).*/\2/p')
+    [ -n "$versi" ] && dpkg --compare-versions "$versi" ge 8.1 || gagal "sistem ini hanya punya PHP ${versi:-?}, padahal butuh 8.1. Pakai Debian 12 atau Ubuntu 22.04 ke atas."
+    apt-get install -y ca-certificates curl git adb nginx php-fpm php-cli php-sqlite3 php-mbstring
+else
+    apt-get install -y ca-certificates curl git adb
+    for m in pdo_sqlite mbstring; do
+        php -r 'exit((int) !extension_loaded($argv[1]));' "$m" 2>/dev/null || apt-get install -y php-cli php-sqlite3 php-mbstring
+    done
+fi
+
+langkah "Mengambil program ke $app"
+if [ -d "$app/.git" ]; then
+    # Dijalankan sebagai pemilik folder, karena git menolak folder milik pengguna lain.
+    runuser -u "$(stat -c %U "$app/.git")" -- env HOME=/tmp git -C "$app" pull --ff-only
+elif [ "$baru" ]; then
+    git clone --depth 1 "$REPO" "$app"
+else
+    cadangan="$app.cadangan-$(date +%Y%m%d-%H%M%S)"
+    cp -a "$app" "$cadangan"
+    echo "Program lama disalin ke $cadangan"
+    sementara=$(mktemp -d)
+    git clone --depth 1 "$REPO" "$sementara/program"
+    # data/ tidak ada di GitHub, jadi data masjid tidak tertimpa.
+    chown -R --reference="$app" "$sementara/program"
+    cp -a "$sementara/program/." "$app/"
+    rm -rf "$sementara"
+fi
+[ -d "$app/data" ] || install -d -o www-data -g www-data -m 750 "$app/data"
+pemilik=$(stat -c %U "$app/data")
+sebagai() { runuser -u "$pemilik" -- "$@"; }
+sebagai php -r 'require $argv[1]; db();' "$app/app/db.php"
+
+if [ "$baru" ] && [ ! -f /etc/nginx/conf.d/jam-masjid.conf ]; then
+    langkah "Mengatur Nginx"
+    port=8000
+    while [ -n "$(ss -ltnH "sport = :$port")" ]; do port=$((port + 1)); done
+    fpm=php$(php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')-fpm
+    systemctl enable --now "$fpm" nginx
+    cat > /etc/nginx/conf.d/jam-masjid.conf <<EOF
+server {
+    listen $port default_server;
+    root $app/public;
+    client_max_body_size 10m;
+
+    location /assets/ { expires 1y; }
+    location / { try_files \$uri /index.php; }
+    location = /index.php {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME \$document_root/index.php;
+        fastcgi_pass unix:/run/php/$fpm.sock;
+    }
+    location ~ /\\. { deny all; }
+}
+EOF
+    nginx -t || { rm /etc/nginx/conf.d/jam-masjid.conf; gagal "konfigurasi Nginx ditolak."; }
+    systemctl reload nginx
+fi
+
+if [ "$(sebagai php -r 'require $argv[1]; echo q("SELECT COUNT(*) FROM admins")->fetchColumn();' "$app/app/db.php")" = 0 ]; then
+    langkah "Membuat akun admin"
+    { : </dev/tty; } 2>/dev/null || gagal "jalankan dari terminal, supaya username dan password bisa diisi."
+    until read -rp "Username: " nama </dev/tty && sebagai php "$app/scripts/admin.php" "$nama" </dev/tty; do echo "Coba lagi."; done
+fi
+
+langkah "Memasang pembuka jam di TV"
+bash "$app/scripts/pasang-tv.sh"
+
+port=$(nginx -T 2>/dev/null | awk -v r="$app/public" '/^[[:space:]]*server[[:space:]]*\{/ {p=""} /^[[:space:]]*listen/ && !p {p=$2; gsub(/;|.*:/, "", p)} /^[[:space:]]*root/ {gsub(/[";]|\/+;?$/, "", $2); if ($2 == r) {print p; exit}}')
+[ -n "$port" ] || gagal "program terpasang, tetapi belum ada konfigurasi Nginx untuk $app/public. Contohnya ada di README."
+curl -fsS "http://127.0.0.1:$port/health" | grep -q '"ok":true' || gagal "program terpasang, tetapi http://127.0.0.1:$port/health tidak menjawab. Periksa: journalctl -u nginx"
+ip=$(hostname -I | awk '{print $1}')
+alamat="http://$ip"; [ "$port" = 80 ] || alamat="$alamat:$port"
+langkah "Selesai"
+echo "Dashboard : $alamat/dashboard"
+echo "Layar TV  : $alamat/"
+echo "Kunci IP $ip di router, lalu tambahkan TV di Setelan > Sambungkan TV."
+[ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" != no ] || echo "Perhatian: jam server belum tersinkron dengan internet. Cek dengan: timedatectl"
