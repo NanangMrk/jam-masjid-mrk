@@ -127,6 +127,8 @@ flowchart LR
 apt update && apt install -y curl sudo
 ```
 
+Di Armbian yang baru dipasang, selesaikan dulu pertanyaan saat pertama kali masuk sebagai `root`. Kalau ditanya "Set user language based on your location?", jawab `n`, karena pilihan itu bisa macet lama di `Generating locales`.
+
 **2. Jalankan pemasang.** Skrip ini memasang PHP, Nginx, `adb`, programnya, dan layanan pembuka jam di TV:
 
 ```bash

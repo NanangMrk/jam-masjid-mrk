@@ -105,7 +105,18 @@ bash "$app/scripts/pasang-tv.sh"
 
 port=$(nginx -T 2>/dev/null | awk -v r="$app/public" '/^[[:space:]]*server[[:space:]]*\{/ {p=""} /^[[:space:]]*listen/ && !p {p=$2; gsub(/;|.*:/, "", p)} /^[[:space:]]*root/ {gsub(/[";]|\/+;?$/, "", $2); if ($2 == r) {print p; exit}}')
 [ -n "$port" ] || gagal "program terpasang, tetapi belum ada konfigurasi Nginx untuk $app/public. Contohnya ada di README."
-curl -fsS "http://127.0.0.1:$port/health" | grep -q '"ok":true' || gagal "program terpasang, tetapi http://127.0.0.1:$port/health tidak menjawab. Periksa: journalctl -u nginx"
+langkah "Memeriksa hasil"
+situs="http://127.0.0.1:$port"
+periksa() { # nama, alamat, tulisan yang harus ada di jawabannya
+    [[ "$(curl -fsS -m 20 "$situs$2")" == *"$3"* ]] || gagal "$1 tidak berjalan ($situs$2). Kirim pesan ini ke pembuat program."
+    echo "OK  $1"
+}
+periksa "Server" /health '"ok":true'
+periksa "Layar TV" / '<html'
+periksa "Isi layar" /api/display '"settings"'
+periksa "Dashboard" /dashboard 'name="csrf"'
+# Pernah rusak: Nginx tidak meneruskan "?..." sehingga semua menu dashboard kembali ke Beranda.
+periksa "Menu dashboard" '/api/ayat?surah=94&dari=5&sampai=6' 'Asy-Syarh'
 ip=$(hostname -I | awk '{print $1}')
 alamat="http://$ip"; [ "$port" = 80 ] || alamat="$alamat:$port"
 langkah "Selesai"
