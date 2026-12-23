@@ -32,15 +32,20 @@ function halaman($v): string
     return is_string($v) && isset(PAGES[$v]) ? $v : 'beranda';
 }
 
+/** IP komputer server di jaringan masjid; null kalau tidak tersambung jaringan. */
+function ip_server(): ?string
+{
+    // UDP connect tidak mengirim apa pun, hanya memilih alamat IP jaringan yang dipakai.
+    $s = @stream_socket_client('udp://192.0.2.1:9');
+    return $s ? explode(':', stream_socket_get_name($s, false))[0] : null;
+}
+
 /** Alamat layar TV di jaringan masjid, juga saat dashboard dibuka lewat localhost di komputer servernya. */
 function alamat_tv(): string
 {
     $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
     if (preg_match('/^(localhost|127\.0\.0\.1)(:\d+)?$/', $host, $m)) {
-        // UDP connect tidak mengirim apa pun, hanya memilih alamat IP jaringan yang dipakai.
-        $s = @stream_socket_client('udp://192.0.2.1:9');
-        $ip = $s ? explode(':', stream_socket_get_name($s, false))[0] : $m[1];
-        $host = $ip . ($m[2] ?? '');
+        $host = (ip_server() ?? $m[1]) . ($m[2] ?? '');
     }
     return "http://$host/";
 }
@@ -286,7 +291,7 @@ function handle(string $action): void
             case 'ayat_delete': q('DELETE FROM ayat WHERE id = ?', [$id]); break;
             case 'tv_save': save_tv(); break;
             case 'tv_delete': q('DELETE FROM tv WHERE id = ?', [$id]); break;
-            case 'tv_buka': case 'tv_pasang': q('UPDATE tv SET minta = ? WHERE id = ?', [substr($action, 3), $id]); break;
+            case 'tv_buka': q("UPDATE tv SET minta = 'buka' WHERE id = ?", [$id]); break;
             case 'password': save_password(); break;
             case 'text_save': save_text(); break;
             case 'text_delete': q('DELETE FROM running_texts WHERE id = ?', [$id]); break;
@@ -319,7 +324,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             handle($action);
             [$ok, $msg] = [true, match ($action) {
-                'password' => 'Password sudah diganti.', 'tv_save', 'tv_delete' => 'Daftar TV tersimpan.', 'tv_buka', 'tv_pasang' => 'Perintah dikirim ke TV.',
+                'password' => 'Password sudah diganti.', 'tv_save', 'tv_delete' => 'Daftar TV tersimpan.', 'tv_buka' => 'Perintah dikirim ke TV.',
                 default => 'Tersimpan. TV ikut berubah sebentar lagi.',
             }];
         } catch (DomainException $e) {
@@ -328,6 +333,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $_SESSION['flash'] = [$ok, $msg];
     header('Location: /dashboard?hal=' . halaman($_POST['hal'] ?? '') . (($b = bagian($_POST['bagian'] ?? null)) ? "&bagian=$b" : ''), true, 303);
+    exit;
+}
+
+if (isset($_GET['pindai']) && !empty($_SESSION['admin'])) {
+    session_write_close(); // pemindaian beberapa detik, halaman lain jangan ikut menunggu
+    json(pindai_tv(ip_server()));
     exit;
 }
 

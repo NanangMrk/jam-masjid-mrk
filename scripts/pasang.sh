@@ -34,7 +34,7 @@ apt-get update
 if [ "$baru" ]; then
     versi=$(apt-cache policy php-fpm | sed -nE 's/.*Candidate: ([0-9]+:)?([0-9]+\.[0-9]+).*/\2/p')
     [ -n "$versi" ] && dpkg --compare-versions "$versi" ge 8.1 || gagal "sistem ini hanya punya PHP ${versi:-?}, padahal butuh 8.1. Pakai Debian 12 atau Ubuntu 22.04 ke atas."
-    apt-get install -y ca-certificates curl git adb nginx php-fpm php-cli php-sqlite3 php-mbstring
+    apt-get install -y ca-certificates curl git iproute2 adb nginx php-fpm php-cli php-sqlite3 php-mbstring
 else
     apt-get install -y ca-certificates curl git adb
     for m in pdo_sqlite mbstring; do

@@ -5,50 +5,85 @@ on:
 permissions:
   contents: read
 jobs:
+  program:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - run: node tests/hisab.test.js
+      - run: php tests/quran.test.php
+      - run: php tests/tv.test.php
   pasang:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, ubuntu-24.04-arm]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+        sistem: ['debian:12', 'debian:13', 'ubuntu:22.04', 'ubuntu:24.04']
+        mesin: [ubuntu-24.04-arm]
+        include:
+          - { sistem: 'debian:12', mesin: ubuntu-24.04 }
+    runs-on: ${{ matrix.mesin }}
+    timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-      - name: Pasang baru
+      - uses: actions/checkout@v5
+      - name: Nyalakan sistem kosong
         run: |
-          sudo git config --system --add safe.directory '*'
-          printf 'uji\nrahasia-uji\n' | script -qec "sudo REPO=file://$PWD bash scripts/pasang.sh" /dev/null
+          docker build -t kosong - <<'EOF'
+          FROM ${{ matrix.sistem }}
+          RUN apt-get update && apt-get install -y systemd systemd-sysv dbus && rm -f /usr/sbin/policy-rc.d
+          RUN printf '[safe]\n\tdirectory = *\n' > /etc/gitconfig
+          CMD ["/sbin/init"]
+          EOF
+          docker run -d --name stb --privileged --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /run --tmpfs /run/lock -v "$PWD:/repo:ro" kosong
+          for i in $(seq 30); do docker exec stb systemctl is-system-running 2>/dev/null | grep -qE 'running|degraded' && break; sleep 1; done
+      - name: Pasang dari nol
+        run: |
+          cat > /tmp/pasang.py <<'EOF'
+          import os, pty, sys
+          jawaban = [(b'Username: ', b'uji\n'), (b'karakter): ', b'pendek\n'), (b'Username: ', b'uji\n'), (b'karakter): ', b'rahasia-uji\n')]
+          sisa = b''
+          def baca(fd):
+              global sisa
+              data = os.read(fd, 1024)
+              sisa = (sisa + data)[-200:]
+              if jawaban and jawaban[0][0] in sisa:
+                  os.write(fd, jawaban.pop(0)[1])
+                  sisa = b''
+              return data
+          sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:], baca)))
+          EOF
+          python3 /tmp/pasang.py docker exec -it -e REPO=file:///repo stb bash -c 'bash -c "$(cat /repo/scripts/pasang.sh)"'
       - name: Periksa hasil
         run: |
           cat > /tmp/periksa.sh <<'EOF'
           set -ex
+          app=/var/www/jam-masjid
           curl -fsS localhost:8000/health
-          curl -fsS localhost:8000/dashboard | grep -q 'name="password"'
-          curl -fsS localhost:8000/api/display | grep -q '"settings"'
-          curl -fsSI "localhost:8000/assets/tv.js" | grep -qi 'max-age=31536000'
+          curl -fsS localhost:8000/dashboard > /tmp/h; grep -q 'name="password"' /tmp/h
+          curl -fsS localhost:8000/api/display > /tmp/h; grep -q '"settings"' /tmp/h
+          curl -fsSI localhost:8000/assets/tv.js > /tmp/h; grep -qi 'max-age=31536000' /tmp/h
           [ "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/data/jam.db)" = 404 ]
-          systemctl is-active jam-masjid-tv
+          systemctl is-active jam-masjid-tv nginx
           systemctl is-enabled jam-masjid-tv nginx
-          sudo test -s /var/www/jam-masjid/data/tvbro.apk
-          sudo grep -q . /var/www/jam-masjid/data/tv-status.json
-          sudo runuser -u www-data -- php -r 'require "/var/www/jam-masjid/app/db.php"; exit(q("SELECT username FROM admins")->fetchAll(PDO::FETCH_COLUMN) === ["uji"] ? 0 : 1);'
+          test -s $app/data/tvbro.apk
+          test -s $app/data/tv-status.json
+          runuser -u www-data -- php -r 'require "/var/www/jam-masjid/app/db.php"; exit(q("SELECT username FROM admins")->fetchAll(PDO::FETCH_COLUMN) === ["uji"] ? 0 : 1);'
           EOF
-          bash /tmp/periksa.sh
+          docker exec -i stb bash < /tmp/periksa.sh
       - name: Jalankan lagi, data harus tetap ada
         run: |
-          sudo REPO=file://$PWD bash scripts/pasang.sh
-          bash /tmp/periksa.sh
-      - name: Pemasangan lama tanpa git
+          docker exec -e REPO=file:///repo stb bash /repo/scripts/pasang.sh
+          docker exec -i stb bash < /tmp/periksa.sh
+      - name: Perbarui pemasangan lama tanpa git
         run: |
-          sudo rm -rf /var/www/jam-masjid/.git
-          sudo REPO=file://$PWD bash scripts/pasang.sh
-          bash /tmp/periksa.sh
-          sudo test -d /var/www/jam-masjid/.git
-      - name: Tes program
+          docker exec stb rm -rf /var/www/jam-masjid/.git
+          docker exec -e REPO=file:///repo stb bash /repo/scripts/pasang.sh
+          docker exec -i stb bash < /tmp/periksa.sh
+          docker exec stb test -d /var/www/jam-masjid/.git
+      - name: Nyalakan ulang, semua harus hidup sendiri
         run: |
-          node tests/hisab.test.js
-          php tests/quran.test.php
-          php tests/tv.test.php
+          docker restart stb
+          sleep 12
+          docker exec -i stb bash < /tmp/periksa.sh
       - name: Catatan kalau gagal
         if: failure()
-        run: sudo journalctl -u jam-masjid-tv -u nginx -n 50 --no-pager
+        run: docker exec stb journalctl -n 80 --no-pager

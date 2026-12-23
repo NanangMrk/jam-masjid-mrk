@@ -457,15 +457,15 @@ $toast = $flash ? '<p class="toast ' . ($flashOk ? 'baik' : 'buruk') . '" role="
   </section>
   <?php $daftarTv = q('SELECT * FROM tv ORDER BY id')->fetchAll(); $status = status_tv(); ?>
   <section class="kartu tumpuk"><h2>Buka jam otomatis di TV</h2>
-    <p class="bantu">Jam terbuka sendiri setiap kali TV di daftar ini dinyalakan.</p>
+    <p class="bantu">Jam terbuka sendiri setiap kali TV di daftar ini dinyalakan. Browser TV Bro ikut dipasang di TV kalau belum ada.</p>
     <div id="daftar-tv" class="tumpuk">
       <?php if ($status === null): ?>
       <div class="peringatan">Layanan pembuka TV belum berjalan. Pasang sekali saja di terminal server jam:<code class="perintah">sudo bash <?= e(dirname(__DIR__)) ?>/scripts/pasang-tv.sh</code></div>
       <?php endif ?>
       <?php if ($daftarTv): ?>
       <div class="daftar-tv">
-        <?php foreach ($daftarTv as $t): $st = $status[$t['id']] ?? null; ?>
-        <button type="button" class="baris" data-buka="tv-<?= $t['id'] ?>"><?= icon('tv') ?><span><?= e($t['nama']) ?><small><?= e($t['ip']) ?> · <?= !$t['is_active'] ? 'Nonaktif' : ($st ? e(STATUS_TV[$st['status']]) . ($st['dibuka'] ? ', jam dibuka ' . gmdate('H:i', $st['dibuka'] + $s['tz'] * 3600) : '') : ($status === null ? 'Belum dicek' : 'Sedang dicek')) ?></small></span><?= icon('lanjut') ?></button>
+        <?php foreach ($daftarTv as $t): $st = $t['is_active'] ? $status[$t['id']] ?? null : null; [$warna, $koneksi] = $t['is_active'] ? koneksi_tv($st['status'] ?? null) : ['', 'Nonaktif']; ?>
+        <button type="button" class="baris" data-buka="tv-<?= $t['id'] ?>"><?= icon('tv') ?><span><?= e($t['nama']) ?><small><?= e($t['ip']) ?><?= $st ? ' · ' . e(STATUS_TV[$st['status']]) . ($st['dibuka'] ? ', jam dibuka ' . gmdate('H:i', $st['dibuka'] + $s['tz'] * 3600) : '') : '' ?></small></span><em class="koneksi <?= $warna ?>"><?= $koneksi ?></em><?= icon('lanjut') ?></button>
         <?php endforeach ?>
       </div>
       <?php endif ?>
@@ -478,15 +478,21 @@ $toast = $flash ? '<p class="toast ' . ($flashOk ? 'baik' : 'buruk') . '" role="
     <form method="post"><?= $csrf ?><input type="hidden" name="id" value="<?= $id ?>">
       <div class="kepala"><h2 id="judul-<?= $id ?>"><?= $t ? 'Ubah TV' : 'TV baru' ?></h2><button type="button" data-tutup aria-label="Tutup"><?= icon('tutup') ?></button></div>
       <div class="badan">
+        <?php if (!$t): ?>
+        <div>
+          <div class="temukan"><b>TV di jaringan ini</b><button type="button" class="tombol" id="pindai">Cari lagi</button></div>
+          <div id="hasil-pindai" class="daftar-tv" role="status" data-ada="<?= e(json_encode(array_column($daftarTv, 'ip'))) ?>"></div>
+        </div>
+        <p class="bantu">Tidak ketemu? Isi sendiri di bawah ini.</p>
+        <?php endif ?>
         <label class="isian"><span>Nama TV</span><input name="nama" value="<?= e($t['nama'] ?? '') ?>" maxlength="60" placeholder="TV ruang utama"></label>
         <label class="isian"><span>IP TV</span><input name="ip" value="<?= e($t['ip'] ?? '') ?>" inputmode="decimal" placeholder="192.168.1.50" autocomplete="off" required></label>
         <?= saklar('is_active', (bool) ($t['is_active'] ?? 1), 'Buka jam saat TV menyala') ?>
         <?php if ($t && $t['is_active']): ?>
         <div class="deret">
           <button class="tombol" name="action" value="tv_buka" form="perintah-<?= $id ?>">Buka jam sekarang</button>
-          <button class="tombol" name="action" value="tv_pasang" form="perintah-<?= $id ?>">Pasang TV Bro</button>
         </div>
-        <p class="bantu">TV Bro adalah browser yang membuka jam. Pasang kalau statusnya "TV Bro belum terpasang".</p>
+        <p class="bantu">Browser TV Bro dipasang otomatis di TV. Kalau statusnya "TV Bro belum terpasang", tekan tombol ini untuk mencoba lagi.</p>
         <?php endif ?>
       </div>
       <div class="kaki">
@@ -501,7 +507,7 @@ $toast = $flash ? '<p class="toast ' . ($flashOk ? 'baik' : 'buruk') . '" role="
     <ol class="langkah">
       <li><b>Kunci IP server dan TV</b> di pengaturan router, supaya tidak berubah.</li>
       <li><b>Nyalakan debugging di TV.</b> Biasanya: Setelan, Sistem, Tentang, lalu tekan OK 7 kali di nomor build. Setelah itu buka Opsi developer dan nyalakan debugging USB atau jaringan.</li>
-      <li><b>Tambahkan TV di atas.</b> IP-nya ada di pengaturan jaringan TV.</li>
+      <li><b>Tekan Tambah TV di atas,</b> lalu pilih TV yang ditemukan. TV harus sedang menyala.</li>
       <li><b>Tekan Izinkan di layar TV.</b> Centang "Selalu izinkan" supaya tidak ditanya lagi.</li>
     </ol>
   </section>

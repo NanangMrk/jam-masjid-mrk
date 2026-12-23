@@ -21,7 +21,7 @@ if ! echo "$sha  $apk" | sha256sum -c --status 2>/dev/null; then
         chown "$pemilik" "$apk"
     else
         rm -f "$apk.unduh"
-        echo "Peringatan: TV Bro gagal diunduh. Tombol 'Pasang TV Bro' belum berfungsi, jalankan skrip ini lagi nanti."
+        echo "Peringatan: TV Bro gagal diunduh. TV yang belum punya TV Bro belum bisa membuka jam, jalankan skrip ini lagi nanti."
     fi
 fi
 

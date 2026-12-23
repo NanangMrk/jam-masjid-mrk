@@ -72,7 +72,7 @@ Di HP, dashboard tampil seperti aplikasi dengan menu di bawah:
 | Setelan › Jam | Format, ukuran, ketebalan, tanggal Hijriah |
 | Setelan › Durasi | Lama tiap slide, masuk waktu, iqomah, Jumat |
 | Setelan › Isi layar | Nyalakan atau matikan tiap bagian |
-| Setelan › Sambungkan TV | Daftar IP TV, status tiap TV, buka jam dari jauh, dan prompt AI |
+| Setelan › Sambungkan TV | Cari TV di jaringan, status tiap TV, buka jam dari jauh, dan prompt AI |
 | Setelan › Akun | Ganti password |
 
 ## Teknologi
@@ -124,6 +124,8 @@ Untuk STB atau komputer dengan Debian 12, Ubuntu 22.04, Armbian yang setara, ata
 ```bash
 sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/NanangMrk/jam-masjid-mrk/main/scripts/pasang.sh)"
 ```
+
+Kalau `curl` atau `sudo` belum ada (biasa di Debian baru), masuk sebagai `root` dan jalankan `apt update && apt install -y curl sudo` dulu.
 
 Skrip ini memasang PHP, Nginx, `adb`, programnya, dan layanan pembuka jam di TV. Di tengah jalan Anda diminta membuat username dan password admin. Setelah selesai, alamat dashboard ditampilkan, dan sisanya diatur dari HP. Internet hanya dibutuhkan saat memasang.
 
@@ -193,8 +195,8 @@ Pengurus cukup memasukkan IP TV di **Setelan › Sambungkan TV**. Setiap kali TV
 
    Skrip ini memasang `adb`, mengunduh browser [TV Bro](https://github.com/truefedex/tv-bro), dan membuat layanan `jam-masjid-tv`.
 2. Nyalakan debugging jaringan di TV, lalu kunci IP server dan TV di router.
-3. Buka dashboard lewat IP server, tambahkan TV, lalu tekan **Izinkan** di layar TV.
-4. Kalau statusnya "TV Bro belum terpasang", ketuk TV itu lalu pilih **Pasang TV Bro**.
+3. Buka dashboard lewat IP server, tekan **Tambah TV**, dan pilih TV yang ditemukan di jaringan. Lalu tekan **Izinkan** di layar TV.
+4. Tunggu sebentar. TV Bro dipasang otomatis di TV, lalu jam terbuka.
 
 Debugging harus tetap menyala di TV, jadi pakai hanya di jaringan yang Anda percaya. Catatan layanan bisa dilihat dengan `journalctl -u jam-masjid-tv -f`.
 

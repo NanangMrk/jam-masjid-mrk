@@ -5,5 +5,5 @@ CREATE TABLE tv (
   ip TEXT NOT NULL UNIQUE,
   alamat TEXT NOT NULL, -- alamat layar jam yang dibuka di TV
   is_active INTEGER NOT NULL DEFAULT 1,
-  minta TEXT -- perintah dari dashboard: 'buka' atau 'pasang'
+  minta TEXT -- perintah dari dashboard: 'buka'
 );

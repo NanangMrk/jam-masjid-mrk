@@ -140,6 +140,40 @@ if ($('daftar-tv')) setInterval(async () => {
   if (baru && baru.innerHTML !== $('daftar-tv').innerHTML) $('daftar-tv').replaceWith(baru);
 }, 5000);
 
+// Sambungkan TV: cari TV di jaringan, ketuk untuk langsung menambahkan
+if ($('pindai')) {
+  const tombol = $('pindai'), hasil = $('hasil-pindai'), f = tombol.form;
+  const cari = async () => {
+    if (tombol.disabled) return;
+    tombol.disabled = true;
+    hasil.replaceChildren();
+    isi('p', 'Mencari TV, sekitar 5 detik…', hasil).className = 'bantu';
+    const daftar = await fetch('/dashboard?pindai=1').then(r => r.json()).catch(() => null);
+    tombol.disabled = false;
+    hasil.replaceChildren();
+    if (!daftar?.length) {
+      isi('p', daftar ? 'Tidak ada TV yang ditemukan. Pastikan TV menyala, satu jaringan dengan server, dan debugging-nya aktif.' : 'Pencarian gagal. Muat ulang halaman, lalu coba lagi.', hasil).className = 'bantu';
+      return;
+    }
+    const ada = JSON.parse(hasil.dataset.ada);
+    for (const tv of daftar) {
+      const b = isi('button', '', hasil), nama = isi('span', tv.nama, b), sudah = ada.includes(tv.ip);
+      b.type = 'button';
+      b.className = 'baris';
+      b.disabled = sudah || !tv.siap;
+      isi('small', tv.siap ? tv.ip : tv.ip + ' · Debugging belum menyala', nama);
+      isi('em', sudah ? 'Sudah ada' : tv.siap ? 'Tambah' : 'Belum siap', b).className = 'koneksi' + (sudah ? '' : tv.siap ? ' hijau' : ' kuning');
+      b.onclick = () => {
+        f.nama.value ||= tv.nama;
+        f.ip.value = tv.ip;
+        f.requestSubmit(f.querySelector('[value=tv_save]'));
+      };
+    }
+  };
+  tombol.addEventListener('click', cari);
+  document.querySelector('[data-buka="tv-0"]').addEventListener('click', cari);
+}
+
 // Sambungkan TV: prompt untuk AI
 if ($('prompt-tv')) {
   const prompt = $('prompt-tv'), ip = $('ip-tv'), tombol = $('salin-prompt');

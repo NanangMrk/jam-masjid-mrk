@@ -172,6 +172,13 @@ dialog form { display: flex; flex-direction: column; max-height: inherit; }
 .contoh { margin: .75rem 0 .5rem; }
 .alamat { font-weight: 600; }
 .daftar-tv .baris { padding-inline: 0; }
+.temukan { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .5rem; }
+button:disabled { cursor: default; opacity: .65; }
+.baris .koneksi { flex: none; display: flex; align-items: center; gap: .4rem; padding: .2rem .6rem; border-radius: 1rem; font-weight: 600; }
+.koneksi::before { content: ''; width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; }
+.baris .hijau { color: #0b6b3f; background: #dcf5e7; }
+.baris .kuning { color: #7a4d00; background: #fdeecb; }
+.baris .merah { color: #a52420; background: #fbe3e0; }
 .perintah { display: block; margin-top: .5rem; padding: .6rem .75rem; border-radius: 8px; background: rgb(255 255 255 / .7); font-size: .85rem; overflow-wrap: anywhere; user-select: all; }
 .langkah { display: grid; gap: .8rem; margin-top: .9rem; padding-left: 1.3rem; }
 .langkah li { padding-left: .3rem; }
