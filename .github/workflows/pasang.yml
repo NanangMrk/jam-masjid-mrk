@@ -82,6 +82,35 @@ jobs:
           runuser -u www-data -- php -r 'require "/var/www/jam-masjid/app/db.php"; exit(q("SELECT username FROM admins")->fetchAll(PDO::FETCH_COLUMN) === ["uji"] && q("SELECT COUNT(*) FROM events")->fetchColumn() == 7 && count(cards(true)) === 3 ? 0 : 1);'
           EOF
           docker exec -i stb bash < /tmp/periksa.sh
+      - name: Tambah TV lewat dashboard, lalu TV mati dan menyala
+        run: |
+          cat > /tmp/tv.sh <<'EOF'
+          set -e
+          # TV tiruan: port 5555 terbuka, dan adb palsu mencatat perintah yang diterima TV.
+          printf '%s\n' '#!/bin/bash' 'echo "$*" >> /tmp/adb.log' 'case "$*" in *dumpsys*) echo "mWakefulness=$(cat /tmp/layar)";; *"pm path"*) if [ -e /tmp/terpasang ]; then echo package:/x; fi;; *" install "*) touch /tmp/terpasang;; *"am start"*) echo "Starting: Intent";; esac' > /usr/local/bin/adb-palsu
+          chmod +x /usr/local/bin/adb-palsu
+          touch /tmp/adb.log; chmod 666 /tmp/adb.log; chmod 1777 /tmp; echo Awake > /tmp/layar
+          mkdir -p /etc/systemd/system/jam-masjid-tv.service.d
+          printf '[Service]\nEnvironment=ADB=/usr/local/bin/adb-palsu\n' > /etc/systemd/system/jam-masjid-tv.service.d/uji.conf
+          systemctl daemon-reload; systemctl restart jam-masjid-tv
+          mkdir -p /tmp/tv-palsu; systemd-run -q --unit tv-palsu php -S 0.0.0.0:5555 -t /tmp/tv-palsu
+          sleep 1; systemctl is-active tv-palsu
+          ip=$(hostname -I | awk '{print $1}'); url="http://$ip:8000/dashboard"; c=/tmp/kue; rm -f $c
+          csrf() { curl -fsS -b $c -c $c "$url" | grep -o 'name="csrf" value="[^"]*' | head -1 | cut -d'"' -f4; }
+          curl -fsS -b $c -c $c -o /dev/null -d action=login -d "csrf=$(csrf)" -d username=uji -d password=rahasia-uji "$url"
+          curl -fsS -b $c -c $c -o /dev/null -d action=tv_save -d "csrf=$(csrf)" -d hal=atur -d bagian=tv -d nama=Uji -d "ip=$ip" -d is_active=on "$url"
+          dibuka() { grep -c "am start .*-d 'http://$ip:8000/' -p com.phlox.tvwebbrowser" /tmp/adb.log || true; }
+          tunggu() { for i in $(seq 40); do [ "$(dibuka)" = "$1" ] && return; sleep 1; done; echo "GAGAL: jam dibuka $(dibuka) kali, harusnya $1"; cat /tmp/adb.log; journalctl -u jam-masjid-tv -n 20 --no-pager; exit 1; }
+          tunggu 1; grep -q ' install ' /tmp/adb.log
+          echo Asleep > /tmp/layar; sleep 8; echo Awake > /tmp/layar
+          tunggu 2; sleep 11; tunggu 2
+          curl -fsS -b $c "$url?hal=atur&bagian=tv" > /tmp/h; grep -q 'Terhubung' /tmp/h; grep -q 'jam dibuka' /tmp/h
+          curl -fsS "http://$ip:8000/" | grep -q 'id="jadwal"'
+          [ "$(grep 'am start' /tmp/adb.log | grep -vc ":8000/")" = 0 ]
+          echo "TV OK: jam dibuka di http://$ip:8000/"
+          runuser -u www-data -- php -r 'require "/var/www/jam-masjid/app/db.php"; q("DELETE FROM tv");'
+          EOF
+          docker exec -i stb bash < /tmp/tv.sh
       - name: Jalankan lagi, data harus tetap ada
         run: |
           docker exec stb grep HTTP_HOST /etc/nginx/fastcgi_params || true
