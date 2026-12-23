@@ -62,6 +62,15 @@ jobs:
           curl -fsS localhost:8000/api/display > /tmp/h; grep -q '"settings"' /tmp/h
           curl -fsSI localhost:8000/assets/tv.js > /tmp/h; grep -qi 'max-age=31536000' /tmp/h
           [ "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/data/jam.db)" = 404 ]
+          curl -fsS 'localhost:8000/api/ayat?surah=94&dari=5&sampai=6' > /tmp/h; grep -q 'Asy-Syarh' /tmp/h
+          runuser -u www-data -- php -r 'require "/var/www/jam-masjid/app/db.php"; q("REPLACE INTO admins (id, username, password_hash) VALUES (2, ?, ?)", ["periksa", password_hash("rahasia-uji", PASSWORD_DEFAULT)]);'
+          rm -f /tmp/c; csrf=$(curl -fsS -c /tmp/c localhost:8000/dashboard | grep -o 'name="csrf" value="[^"]*' | head -1 | cut -d'"' -f4)
+          curl -fsS -b /tmp/c -c /tmp/c -o /dev/null -d action=login -d "csrf=$csrf" -d username=periksa -d password=rahasia-uji localhost:8000/dashboard
+          for m in 'jadwal=Jadwal' 'event=Event' 'ayat=Ayat' 'infak=Infak' 'teks=Teks' 'atur=Setelan'; do
+            curl -fsS -b /tmp/c "localhost:8000/dashboard?hal=${m%%=*}" > /tmp/h; grep -q "<title>${m#*=} " /tmp/h
+          done
+          curl -fsS -b /tmp/c 'localhost:8000/dashboard?hal=atur&bagian=tv' > /tmp/h; grep -q 'Tambah TV' /tmp/h
+          runuser -u www-data -- php -r 'require "/var/www/jam-masjid/app/db.php"; q("DELETE FROM admins WHERE id = 2");'
           systemctl is-active jam-masjid-tv nginx
           systemctl is-enabled jam-masjid-tv nginx
           test -s $app/data/tvbro.apk
@@ -76,6 +85,8 @@ jobs:
       - name: Perbarui pemasangan lama tanpa git
         run: |
           docker exec stb rm -rf /var/www/jam-masjid/.git
+          docker exec stb sed -i 's/index.php?$query_string/index.php/' /etc/nginx/conf.d/jam-masjid.conf
+          docker exec stb systemctl reload nginx
           docker exec -e REPO=file:///repo stb bash /repo/scripts/pasang.sh
           docker exec -i stb bash < /tmp/periksa.sh
           docker exec stb test -d /var/www/jam-masjid/.git

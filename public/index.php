@@ -1,5 +1,7 @@
 <?php
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/';
+// Konfigurasi Nginx dari pemasang versi awal tidak meneruskan bagian "?..." ke PHP.
+if (!$_GET) parse_str((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_QUERY), $_GET);
 // Server bawaan PHP (pengembangan): aset statis dilayani langsung.
 const TIPE_ASET = ['css' => 'text/css', 'js' => 'text/javascript', 'json' => 'application/json', 'svg' => 'image/svg+xml', 'woff2' => 'font/woff2', 'ttf' => 'font/ttf'];
 const SIMPAN_LAMA = 'Cache-Control: public, max-age=31536000';

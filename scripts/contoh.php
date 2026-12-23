@@ -6,7 +6,7 @@ require dirname(__DIR__) . '/app/db.php';
 
 foreach (['events', 'donation_cards', 'running_texts', 'ayat', 'settings'] as $tabel) {
     if (q("SELECT 1 FROM $tabel LIMIT 1")->fetch()) {
-        fwrite(STDERR, "Dibatalkan: database sudah berisi data, tidak ada yang diubah.\n");
+        fwrite(STDERR, "Dilewati: database sudah berisi data, tidak ada yang diubah.\n");
         exit(1);
     }
 }

@@ -77,7 +77,7 @@ server {
     client_max_body_size 10m;
 
     location /assets/ { expires 1y; }
-    location / { try_files \$uri /index.php; }
+    location / { try_files \$uri /index.php?\$query_string; }
     location = /index.php {
         include fastcgi_params;
         fastcgi_param SCRIPT_FILENAME \$document_root/index.php;
@@ -90,10 +90,11 @@ EOF
     systemctl reload nginx
 fi
 
+langkah "Mengisi data contoh"
+# Hanya mengisi database yang belum pernah dipakai; selain itu dilewati skripnya sendiri.
+sebagai php "$app/scripts/contoh.php" && contoh=1 || true
+
 if [ "$(sebagai php -r 'require $argv[1]; echo q("SELECT COUNT(*) FROM admins")->fetchColumn();' "$app/app/db.php")" = 0 ]; then
-    langkah "Mengisi data contoh"
-    # Ditolak skripnya sendiri kalau database sudah berisi data; pemasangan tetap lanjut.
-    sebagai php "$app/scripts/contoh.php" && contoh=1 || true
     langkah "Membuat akun admin"
     { : </dev/tty; } 2>/dev/null || gagal "jalankan dari terminal, supaya username dan password bisa diisi."
     until read -rp "Username: " nama </dev/tty && sebagai php "$app/scripts/admin.php" "$nama" </dev/tty; do echo "Coba lagi."; done

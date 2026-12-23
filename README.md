@@ -185,7 +185,7 @@ server {
     client_max_body_size 10m;
 
     location /assets/ { expires 1y; }
-    location / { try_files $uri /index.php; }
+    location / { try_files $uri /index.php?$query_string; }
     location = /index.php {
         include fastcgi_params;
         fastcgi_param SCRIPT_FILENAME $document_root/index.php;
